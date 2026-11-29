@@ -42,3 +42,53 @@ static int is_numeric(const char *str){
   }
   return 1;
 }
+
+static int parse_process_status(int pid, Process *out_proc){
+  char path[64];
+  snprintf(path, sizeof(path), "/proc/%d/status", pid);
+
+  FILE *fp = fopen(path, "r");
+  if (!fp) return 0;
+  
+  char line[256];
+  while (fgets(line, sizeof (line), fp)){
+    if (strncmp(line, "Name:", 5) == 0){
+      sscanf(line + 5, " %225s", out_proc->name);
+    } else if (strcmp(line, "State:", 6) == 0){
+      sscanf(line + 6, " %c", &out_proc->state);
+    } else if (strcmp(line, "VmRSS:", 6) == 0){
+      sscanf(line + 6, " %ld", &out_proc->memory_kb);
+    }
+  }
+  fclose(fp);
+  return 1;
+}
+
+void fetch_processes(ProcessList *list){
+  list->count = 0;
+  DIR *proc_dir = opendir("/proc");
+  if (!proc_dir){
+    perror("No se pudo abrir /proc");
+    return;
+  }
+
+  struct dirent *entry;
+  while ((entry = readdir(proc_dir)) != NULL){
+    if (is_numeric(entry->d_name)){
+      int pid = atoi(entry->d_name);
+      Process p;
+      if (parse_process_status(pid, &p)){
+        add_process(list, p);
+      }
+    }
+  }
+  closedir(proc_dir);
+}
+
+int compare_by_memory(const void *a, const void *b) {
+    const Process *p1 = (const Process *)a;
+    const Process *p2 = (const Process *)b;
+    if (p2->memory_kb > p1->memory_kb) return 1;
+    if (p2->memory_kb < p1->memory_kb) return -1;
+    return 0;
+}
