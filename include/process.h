@@ -8,7 +8,7 @@ typedef struct {
   int pid;
   char name[256];
   char state;
-  long memory_kb;
+  unsigned long memory_kb;
 } Process;
 
 typedef struct {
@@ -27,5 +27,6 @@ int compare_by_memory (const void *a, const void *b);
 int compare_by_pid (const void *a, const void *b);
 
 void render_table (const ProcessList *list, int limit);
+void render_table(const ProcessList *list, int limit, char sort_mode);
 
 #endif
